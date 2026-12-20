@@ -57,14 +57,15 @@ h3{margin:4px 0 0;font-size:15px}
     <label>Họ và tên</label><input id="c_ten">
     <div class="row"><div><label>Ngày sinh</label><input id="c_ns" placeholder="dd/mm/yyyy"></div><div><label>Giới tính</label><input id="c_gt"></div></div>
     <label>Số căn cước</label><input id="c_so" inputmode="numeric">
+    <label>Loại thẻ</label><select id="c_loai"><option value="">(chưa rõ)</option><option value="CCCD">Căn cước công dân (thẻ cũ)</option><option value="CC">Căn cước (thẻ mới)</option></select>
     <div class="row"><div><label>Ngày cấp</label><input id="c_nc" placeholder="dd/mm/yyyy"></div><div><label>Nơi cấp</label><input id="c_noicap"></div></div>
-    <label>Địa chỉ thường trú (như trên thẻ)</label><textarea id="c_dc"></textarea>
+    <label>Địa chỉ cũ (như trên thẻ)</label><textarea id="c_dc"></textarea>
     <div class="row"><div><label>Số nhà</label><input id="c_sonha"></div><div><label>Ấp / khu phố (cũ)</label><input id="c_ap"></div></div>
     <div class="row"><div><label>Xã (cũ)</label><input id="c_xa"></div><div><label>Huyện (cũ)</label><input id="c_huyen"></div></div>
     <label>Tỉnh (cũ)</label><input id="c_tinh">
     <input type="hidden" id="c_goc">
     <label>Xã/phường mới</label><select id="c_xamoi"></select>
-    <label>Địa chỉ sau sáp nhập (tự quy đổi, có thể sửa)</label><textarea id="c_moi"></textarea>
+    <label>Địa chỉ mới (tự quy đổi, có thể sửa)</label><textarea id="c_moi"></textarea>
     <small id="c_note" style="color:#b45309"></small>
     <label>Số điện thoại (nếu có)</label><input id="c_sdt" inputmode="tel">
     <label>Ghi chú</label><input id="c_gc">
@@ -91,13 +92,13 @@ h3{margin:4px 0 0;font-size:15px}
     <label>Chủ sử dụng</label><input id="g_chu">
     <label>Số căn cước chủ sử dụng (để nối với khách hàng)</label><input id="g_cccd" inputmode="numeric">
     <div class="row"><div><label>Thửa đất số</label><input id="g_thua"></div><div><label>Tờ bản đồ số</label><input id="g_to"></div></div>
-    <label>Địa chỉ thửa đất (ghi trên giấy)</label><textarea id="g_dc"></textarea>
+    <label>Địa chỉ thửa đất cũ (ghi trên giấy)</label><textarea id="g_dc"></textarea>
     <div class="row"><div><label>Số nhà</label><input id="g_sonha"></div><div><label>Ấp / khu phố (cũ)</label><input id="g_ap"></div></div>
     <div class="row"><div><label>Xã (cũ)</label><input id="g_xa"></div><div><label>Huyện (cũ)</label><input id="g_huyen"></div></div>
     <label>Tỉnh (cũ)</label><input id="g_tinh">
     <input type="hidden" id="g_goc">
     <label>Xã/phường mới</label><select id="g_xamoi"></select>
-    <label>Địa chỉ sau sáp nhập (tự quy đổi, có thể sửa)</label><textarea id="g_moi"></textarea>
+    <label>Địa chỉ mới (tự quy đổi, có thể sửa)</label><textarea id="g_moi"></textarea>
     <small id="g_note" style="color:#b45309"></small>
     <div class="row"><div><label>Diện tích (m²)</label><input id="g_dt"></div><div><label>Mục đích sử dụng</label><input id="g_mdsd"></div></div>
     <div class="row"><div><label>Số phát hành</label><input id="g_sph"></div><div><label>Số vào sổ</label><input id="g_svs"></div></div>
@@ -190,6 +191,8 @@ function shrink(file, max=1600){
     img.src = url;
   });
 }
+const NOI_CAP = {CCCD:'Cục Cảnh sát quản lý hành chính về trật tự xã hội', CC:'Bộ Công an'};
+function applyLoai(){ const k = $('c_loai').value; if (NOI_CAP[k]) $('c_noicap').value = NOI_CAP[k]; }
 function bindPick(kind, ids){
   ids.forEach(id => $(id).onchange = async e => {
     for (const f of e.target.files) imgs[kind].push(await shrink(f));
@@ -250,7 +253,8 @@ function convAddr(p, fromXa){
 /* ---------- Gemini ---------- */
 const PROMPT = {
 cccd: `Đây là ảnh thẻ căn cước/căn cước công dân Việt Nam (mặt trước và/hoặc sau). Trích xuất và trả về DUY NHẤT một JSON:
-{"ten":"HỌ VÀ TÊN viết hoa như trên thẻ","ngay_sinh":"dd/mm/yyyy","gioi_tinh":"","so":"số căn cước 12 chữ số","ngay_cap":"dd/mm/yyyy","noi_cap":"","thuong_tru":"địa chỉ thường trú đầy đủ như trên thẻ","so_nha":"chỉ số nhà/số đường nếu có","ap":"tên ấp hoặc khu phố kèm chữ ấp/khu phố như trên thẻ","xa":"xã/phường/thị trấn, giữ nguyên chữ xã/thị trấn nếu thẻ có","huyen":"huyện/thị xã/thành phố","tinh":"tỉnh/thành phố"}
+{"ten":"HỌ VÀ TÊN viết hoa như trên thẻ","ngay_sinh":"dd/mm/yyyy","gioi_tinh":"","loai_the":"CCCD nếu thẻ in tiêu đề CĂN CƯỚC CÔNG DÂN; CC nếu thẻ chỉ in CĂN CƯỚC",
+"so":"số căn cước 12 chữ số","ngay_cap":"dd/mm/yyyy","noi_cap":"","thuong_tru":"địa chỉ thường trú đầy đủ như trên thẻ","so_nha":"chỉ số nhà/số đường nếu có","ap":"tên ấp hoặc khu phố kèm chữ ấp/khu phố như trên thẻ","xa":"xã/phường/thị trấn, giữ nguyên chữ xã/thị trấn nếu thẻ có","huyen":"huyện/thị xã/thành phố","tinh":"tỉnh/thành phố"}
 Không thấy trường nào thì để chuỗi rỗng. Không đoán.`,
 gcn: `Đây là ảnh Giấy chứng nhận quyền sử dụng đất (sổ đỏ/sổ hồng) Việt Nam. Trích xuất và trả về DUY NHẤT một JSON:
 {"chu":"họ tên chủ sử dụng (nếu hai vợ chồng thì ghi cả hai, cách nhau bằng ' và ')","cccd":"số căn cước/CCCD của chủ nếu có","thua":"số thửa đất","to":"số tờ bản đồ","dia_chi":"địa chỉ thửa đất đầy đủ như trên giấy","so_nha":"","ap":"ấp hoặc khu phố của thửa đất","xa":"xã/phường/thị trấn của thửa đất","huyen":"huyện","tinh":"tỉnh","dien_tich":"diện tích m2, chỉ số","muc_dich":"mục đích sử dụng","so_phat_hanh":"số phát hành","so_vao_so":"số vào sổ cấp GCN","ngay_cap":"","noi_cap":"","thoi_han":"","nguon_goc":""}
@@ -283,7 +287,7 @@ async function readKind(kind, fill){
 }
 $('cccdRead').onclick = () => readKind('cccd', d => {
   c_ten.value=d.ten||''; c_ns.value=d.ngay_sinh||''; c_gt.value=d.gioi_tinh||''; c_so.value=d.so||'';
-  c_nc.value=d.ngay_cap||''; c_noicap.value=d.noi_cap||''; c_dc.value=d.thuong_tru||'';
+  c_nc.value=d.ngay_cap||''; c_noicap.value=d.noi_cap||''; c_loai.value=['CCCD','CC'].includes(d.loai_the)?d.loai_the:''; applyLoai(); c_dc.value=d.thuong_tru||'';
   c_goc.value=d.thuong_tru||''; c_sonha.value=d.so_nha||''; c_ap.value=d.ap||''; c_xa.value=d.xa||''; c_huyen.value=d.huyen||''; c_tinh.value=d.tinh||''; c_xamoi.value=''; convAddr('c', true);
 });
 $('gcnRead').onclick = () => readKind('gcn', d => {
@@ -295,8 +299,8 @@ $('gcnRead').onclick = () => readKind('gcn', d => {
 
 /* ---------- Google Sheets ---------- */
 const HEAD = {
-  KhachHang:['Ngày nhập','Họ và tên','Ngày sinh','Giới tính','Số căn cước','Ngày cấp','Nơi cấp','Thường trú','Số điện thoại','Ghi chú','Địa chỉ sau sáp nhập'],
-  ThuaDat:['Ngày nhập','Chủ sử dụng','Số căn cước chủ','Thửa số','Tờ bản đồ','Địa chỉ thửa đất','Diện tích (m2)','Mục đích sử dụng','Số phát hành','Số vào sổ','Ngày cấp','Nơi cấp','Thời hạn','Nguồn gốc','Ghi chú','Địa chỉ sau sáp nhập']
+  KhachHang:['Ngày nhập','Họ và tên','Ngày sinh','Giới tính','Số căn cước','Ngày cấp','Nơi cấp','Địa chỉ cũ','Địa chỉ mới','Số điện thoại','Ghi chú','Loại thẻ'],
+  ThuaDat:['Ngày nhập','Chủ sử dụng','Số căn cước chủ','Thửa số','Tờ bản đồ','Địa chỉ thửa đất cũ','Địa chỉ thửa đất mới','Diện tích (m2)','Mục đích sử dụng','Số phát hành','Số vào sổ','Ngày cấp','Nơi cấp','Thời hạn','Nguồn gốc','Ghi chú']
 };
 function getToken(){
   return new Promise((res, rej) => {
@@ -348,7 +352,7 @@ $('cccdSave').onclick = async () => {
   try {
     if (!c_so.value.trim() && !c_ten.value.trim()) throw new Error('Thiếu họ tên và số căn cước.');
     await append('KhachHang',[today(),c_ten.value.trim(),txt(c_ns.value.trim()),c_gt.value.trim(),txt(c_so.value.trim()),
-      txt(c_nc.value.trim()),c_noicap.value.trim(),c_dc.value.trim(),txt(c_sdt.value.trim()),c_gc.value.trim(),c_moi.value.trim()]);
+      txt(c_nc.value.trim()),c_noicap.value.trim(),c_dc.value.trim(),c_moi.value.trim(),txt(c_sdt.value.trim()),c_gc.value.trim(),c_loai.value]);
     show('cccdMsg','Đã lưu khách hàng '+c_ten.value+'.','ok');
     imgs.cccd=[]; $('cccdThumbs').innerHTML=''; $('cccdRead').disabled=true; $('cccdForm').classList.add('hide');
     document.querySelectorAll('#cccdForm input,#cccdForm textarea').forEach(x=>x.value='');
@@ -360,8 +364,8 @@ $('gcnSave').onclick = async () => {
   try {
     if (!g_thua.value.trim() && !g_to.value.trim()) throw new Error('Thiếu số thửa và tờ bản đồ.');
     await append('ThuaDat',[today(),g_chu.value.trim(),txt(g_cccd.value.trim()),txt(g_thua.value.trim()),txt(g_to.value.trim()),
-      g_dc.value.trim(),g_dt.value.trim(),g_mdsd.value.trim(),txt(g_sph.value.trim()),txt(g_svs.value.trim()),
-      txt(g_nc.value.trim()),g_noicap.value.trim(),g_th.value.trim(),g_ng.value.trim(),g_gc.value.trim(),g_moi.value.trim()]);
+      g_dc.value.trim(),g_moi.value.trim(),g_dt.value.trim(),g_mdsd.value.trim(),txt(g_sph.value.trim()),txt(g_svs.value.trim()),
+      txt(g_nc.value.trim()),g_noicap.value.trim(),g_th.value.trim(),g_ng.value.trim(),g_gc.value.trim()]);
     show('gcnMsg','Đã lưu thửa đất của '+g_chu.value+'.','ok');
     imgs.gcn=[]; $('gcnThumbs').innerHTML=''; $('gcnRead').disabled=true; $('gcnForm').classList.add('hide');
     document.querySelectorAll('#gcnForm input,#gcnForm textarea').forEach(x=>x.value='');
@@ -383,13 +387,14 @@ function renderList(){
   const q = $('q').value.trim().toLowerCase();
   const rows = data[which].filter(r => !q || r.join(' ').toLowerCase().includes(q)).reverse().slice(0,100);
   $('dsList').innerHTML = rows.map(r => which==='KhachHang'
-    ? `<div class="item"><b>${esc(r[1])}</b><small>CC ${esc(r[4])} · ${esc(r[2])}<br>${esc(r[10]||r[7])}</small></div>`
-    : `<div class="item"><b>${esc(r[1])}</b><small>Thửa ${esc(r[3])}, tờ ${esc(r[4])} · ${esc(r[6])} m²<br>${esc(r[15]||r[5])}</small></div>`).join('')
+    ? `<div class="item"><b>${esc(r[1])}</b><small>CC ${esc(r[4])} · ${esc(r[2])}<br>${esc(r[8]||r[7])}</small></div>`
+    : `<div class="item"><b>${esc(r[1])}</b><small>Thửa ${esc(r[3])}, tờ ${esc(r[4])} · ${esc(r[7])} m²<br>${esc(r[6]||r[5])}</small></div>`).join('')
     || '<small>Chưa có dữ liệu.</small>';
 }
 const esc = s => String(s??'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 ['c','g'].forEach(p => { fillXaMoiOptions($(p+'_xamoi')); ['sonha','ap','xa','huyen','tinh'].forEach(k => $(p+'_'+k).addEventListener('change',()=>convAddr(p, k==='xa'))); $(p+'_xamoi').addEventListener('change',()=>convAddr(p,false)); });
+$('c_loai').addEventListener('change', applyLoai);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 if (!cfg.gem || !cfg.cid || !cfg.sid) document.querySelector('nav button[data-t=cfg]').click();
 </script>
