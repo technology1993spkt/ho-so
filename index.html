@@ -112,7 +112,7 @@ h3{margin:4px 0 0;font-size:15px}
 <section id="tab-cfg" class="hide">
   <div class="card">
     <label>Gemini API key</label><input id="s_gem" type="password" autocomplete="off">
-    <label>Mô hình Gemini</label><input id="s_model" value="gemini-2.5-flash">
+    <label>Mô hình Gemini</label><input id="s_model" value="gemini-3.5-flash-lite">
     <label>Google OAuth Client ID (Web)</label><input id="s_cid" autocomplete="off">
     <label>ID Google Sheet (đoạn giữa /d/ và /edit trong link)</label><input id="s_sid" autocomplete="off">
     <button class="btn" id="cfgSave">Lưu cài đặt</button>
@@ -148,10 +148,10 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
 function show(id, text, kind='info'){ $(id).innerHTML = text ? `<div class="msg ${kind}">${text}</div>` : ''; }
 
 /* ---------- cài đặt ---------- */
-$('s_gem').value = cfg.gem || ''; $('s_model').value = cfg.model || 'gemini-2.5-flash';
+$('s_gem').value = cfg.gem || ''; $('s_model').value = cfg.model || 'gemini-3.5-flash-lite';
 $('s_cid').value = cfg.cid || ''; $('s_sid').value = cfg.sid || '';
 $('cfgSave').onclick = () => {
-  Object.assign(cfg, {gem:$('s_gem').value.trim(), model:$('s_model').value.trim()||'gemini-2.5-flash',
+  Object.assign(cfg, {gem:$('s_gem').value.trim(), model:$('s_model').value.trim()||'gemini-3.5-flash-lite',
     cid:$('s_cid').value.trim(), sid:$('s_sid').value.trim()});
   localStorage.setItem('hsdh_cfg', JSON.stringify(cfg)); tokenClient = null;
   show('cfgMsg','Đã lưu cài đặt.','ok');
@@ -197,10 +197,18 @@ Nếu có nhiều thửa thì ghi các số cách nhau dấu phẩy theo thứ t
 async function gemini(kind){
   if (!cfg.gem) throw new Error('Chưa nhập Gemini API key (tab Cài đặt).');
   const parts = [{text: PROMPT[kind]}, ...imgs[kind].map(d => ({inline_data:{mime_type:'image/jpeg', data:d.split(',')[1]}}))];
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cfg.model||'gemini-2.5-flash'}:generateContent?key=${encodeURIComponent(cfg.gem)}`,
-    {method:'POST', headers:{'Content-Type':'application/json'},
-     body: JSON.stringify({contents:[{parts}], generationConfig:{responseMimeType:'application/json', temperature:0}})});
-  const j = await r.json();
+  const models = [...new Set([cfg.model||'gemini-3.5-flash-lite', 'gemini-3.5-flash'])];
+  let r, j, delay = 2000;
+  for (let i = 0; i < 5; i++) {
+    const m = models[i % models.length];
+    r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(cfg.gem)}`,
+      {method:'POST', headers:{'Content-Type':'application/json'},
+       body: JSON.stringify({contents:[{parts}], generationConfig:{responseMimeType:'application/json', temperature:0}})});
+    j = await r.json();
+    if (r.ok || ![429,500,503].includes(r.status)) break;
+    show('cccdMsg','AI đang bận, tự thử lại lần '+(i+2)+'…'); show('gcnMsg','AI đang bận, tự thử lại lần '+(i+2)+'…');
+    await new Promise(z => setTimeout(z, delay)); delay *= 1.6;
+  }
   if (!r.ok) throw new Error('Gemini: ' + (j.error?.message || r.status));
   const txt = j.candidates?.[0]?.content?.parts?.map(p=>p.text).join('') || '';
   try { return JSON.parse(txt); } catch { throw new Error('AI trả về dữ liệu không đọc được, thử chụp lại rõ hơn.'); }
