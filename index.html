@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Hồ sơ đo đạc</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 system-ui,-apple-system,sans-serif;background:#f4f6f5;color:#16221f;padding-bottom:76px}
+header{background:#0f766e;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5;font-weight:600}
+main{padding:14px;max-width:640px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #d5dedb;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:12px 4px;font-size:13px;color:#5b6b66}
+nav button.on{color:#0f766e;font-weight:700;border-top:3px solid #0f766e;margin-top:-1px}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px #0001}
+label{display:block;font-size:13px;color:#5b6b66;margin:10px 0 3px}
+input,textarea,select{width:100%;padding:10px;font-size:16px;border:1px solid #c5d0cc;border-radius:8px;background:#fff}
+textarea{min-height:60px}
+.btn{display:block;width:100%;padding:13px;border:0;border-radius:10px;background:#0f766e;color:#fff;font-size:16px;font-weight:600;margin-top:12px}
+.btn.alt{background:#e3ece9;color:#0f766e}
+.btn:disabled{opacity:.5}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.thumbs{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.thumbs img{height:80px;border-radius:6px;border:1px solid #c5d0cc}
+.msg{padding:10px;border-radius:8px;margin-top:10px;font-size:14px}
+.msg.err{background:#fde8e8;color:#9b1c1c}.msg.ok{background:#e2f6ec;color:#0b5d36}.msg.info{background:#e8f0fe;color:#1a3d8f}
+.item{padding:10px 0;border-bottom:1px solid #edf1ef}.item:last-child{border:0}
+.item b{display:block}.item small{color:#5b6b66}
+.hide{display:none}
+h3{margin:4px 0 0;font-size:15px}
+</style>
+</head>
+<body>
+<header id="title">Chụp căn cước</header>
+<main>
+
+<!-- CĂN CƯỚC -->
+<section id="tab-cccd">
+  <div class="card">
+    <input type="file" id="cccdFile" accept="image/*" capture="environment" multiple class="hide">
+    <input type="file" id="cccdPick" accept="image/*" multiple class="hide">
+    <div class="row">
+      <button class="btn" onclick="cccdFile.click()">📷 Chụp</button>
+      <button class="btn alt" onclick="cccdPick.click()">🖼 Chọn ảnh</button>
+    </div>
+    <div class="thumbs" id="cccdThumbs"></div>
+    <small>Chụp mặt trước và mặt sau (nếu có), có thể chọn nhiều ảnh cùng lúc.</small>
+    <button class="btn" id="cccdRead" disabled>Đọc ảnh bằng AI</button>
+    <div id="cccdMsg"></div>
+  </div>
+  <div class="card hide" id="cccdForm">
+    <h3>Kiểm tra trước khi lưu</h3>
+    <label>Họ và tên</label><input id="c_ten">
+    <div class="row"><div><label>Ngày sinh</label><input id="c_ns" placeholder="dd/mm/yyyy"></div><div><label>Giới tính</label><input id="c_gt"></div></div>
+    <label>Số căn cước</label><input id="c_so" inputmode="numeric">
+    <div class="row"><div><label>Ngày cấp</label><input id="c_nc" placeholder="dd/mm/yyyy"></div><div><label>Nơi cấp</label><input id="c_noicap"></div></div>
+    <label>Địa chỉ thường trú</label><textarea id="c_dc"></textarea>
+    <label>Số điện thoại (nếu có)</label><input id="c_sdt" inputmode="tel">
+    <label>Ghi chú</label><input id="c_gc">
+    <button class="btn" id="cccdSave">Lưu vào Khách hàng</button>
+  </div>
+</section>
+
+<!-- SỔ / GCN -->
+<section id="tab-gcn" class="hide">
+  <div class="card">
+    <input type="file" id="gcnFile" accept="image/*" capture="environment" multiple class="hide">
+    <input type="file" id="gcnPick" accept="image/*" multiple class="hide">
+    <div class="row">
+      <button class="btn" onclick="gcnFile.click()">📷 Chụp</button>
+      <button class="btn alt" onclick="gcnPick.click()">🖼 Chọn ảnh</button>
+    </div>
+    <div class="thumbs" id="gcnThumbs"></div>
+    <small>Chụp trang 2 (thông tin thửa đất) và các trang biến động nếu có.</small>
+    <button class="btn" id="gcnRead" disabled>Đọc ảnh bằng AI</button>
+    <div id="gcnMsg"></div>
+  </div>
+  <div class="card hide" id="gcnForm">
+    <h3>Kiểm tra trước khi lưu</h3>
+    <label>Chủ sử dụng</label><input id="g_chu">
+    <label>Số căn cước chủ sử dụng (để nối với khách hàng)</label><input id="g_cccd" inputmode="numeric">
+    <div class="row"><div><label>Thửa đất số</label><input id="g_thua"></div><div><label>Tờ bản đồ số</label><input id="g_to"></div></div>
+    <label>Địa chỉ thửa đất (ghi trên giấy)</label><textarea id="g_dc"></textarea>
+    <div class="row"><div><label>Diện tích (m²)</label><input id="g_dt"></div><div><label>Mục đích sử dụng</label><input id="g_mdsd"></div></div>
+    <div class="row"><div><label>Số phát hành</label><input id="g_sph"></div><div><label>Số vào sổ</label><input id="g_svs"></div></div>
+    <div class="row"><div><label>Ngày cấp</label><input id="g_nc"></div><div><label>Nơi cấp</label><input id="g_noicap"></div></div>
+    <label>Thời hạn sử dụng</label><input id="g_th">
+    <label>Nguồn gốc sử dụng</label><input id="g_ng">
+    <label>Ghi chú</label><input id="g_gc">
+    <button class="btn" id="gcnSave">Lưu vào Thửa đất</button>
+  </div>
+</section>
+
+<!-- DANH SÁCH -->
+<section id="tab-ds" class="hide">
+  <div class="card">
+    <input id="q" placeholder="Tìm theo tên, số căn cước, thửa, tờ…" oninput="renderList()">
+    <div class="row">
+      <button class="btn alt" id="btnKH">Khách hàng</button>
+      <button class="btn alt" id="btnTD">Thửa đất</button>
+    </div>
+    <div id="dsMsg"></div>
+    <div id="dsList"></div>
+  </div>
+</section>
+
+<!-- CÀI ĐẶT -->
+<section id="tab-cfg" class="hide">
+  <div class="card">
+    <label>Gemini API key</label><input id="s_gem" type="password" autocomplete="off">
+    <label>Mô hình Gemini</label><input id="s_model" value="gemini-2.5-flash">
+    <label>Google OAuth Client ID (Web)</label><input id="s_cid" autocomplete="off">
+    <label>ID Google Sheet (đoạn giữa /d/ và /edit trong link)</label><input id="s_sid" autocomplete="off">
+    <button class="btn" id="cfgSave">Lưu cài đặt</button>
+    <button class="btn alt" id="cfgLogin">Đăng nhập Google và kiểm tra Sheet</button>
+    <div id="cfgMsg"></div>
+    <small>Khóa và ID chỉ lưu trong trình duyệt của máy này. Xem hướng dẫn tạo trong README.</small>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button data-t="cccd" class="on">🪪<br>Căn cước</button>
+  <button data-t="gcn">📘<br>Sổ (GCN)</button>
+  <button data-t="ds">📋<br>Danh sách</button>
+  <button data-t="cfg">⚙️<br>Cài đặt</button>
+</nav>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+const $ = id => document.getElementById(id);
+const TITLES = {cccd:'Chụp căn cước', gcn:'Chụp sổ (giấy chứng nhận)', ds:'Danh sách', cfg:'Cài đặt'};
+const cfg = JSON.parse(localStorage.getItem('hsdh_cfg') || '{}');
+let token = null, tokenExp = 0, tokenClient = null;
+
+/* ---------- điều hướng ---------- */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  const t = b.dataset.t;
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  ['cccd','gcn','ds','cfg'].forEach(k => $('tab-'+k).classList.toggle('hide', k !== t));
+  $('title').textContent = TITLES[t];
+  if (t === 'ds') loadList();
+});
+function show(id, text, kind='info'){ $(id).innerHTML = text ? `<div class="msg ${kind}">${text}</div>` : ''; }
+
+/* ---------- cài đặt ---------- */
+$('s_gem').value = cfg.gem || ''; $('s_model').value = cfg.model || 'gemini-2.5-flash';
+$('s_cid').value = cfg.cid || ''; $('s_sid').value = cfg.sid || '';
+$('cfgSave').onclick = () => {
+  Object.assign(cfg, {gem:$('s_gem').value.trim(), model:$('s_model').value.trim()||'gemini-2.5-flash',
+    cid:$('s_cid').value.trim(), sid:$('s_sid').value.trim()});
+  localStorage.setItem('hsdh_cfg', JSON.stringify(cfg)); tokenClient = null;
+  show('cfgMsg','Đã lưu cài đặt.','ok');
+};
+$('cfgLogin').onclick = async () => {
+  try { show('cfgMsg','Đang kiểm tra…'); await ensureSheets(); show('cfgMsg','Kết nối Google Sheet thành công.','ok'); }
+  catch(e){ show('cfgMsg', e.message, 'err'); }
+};
+
+/* ---------- ảnh ---------- */
+const imgs = {cccd:[], gcn:[]};
+function shrink(file, max=1600){
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max/Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = img.width*k; c.height = img.height*k;
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url);
+      res(c.toDataURL('image/jpeg', .85));
+    };
+    img.onerror = () => rej(new Error('Không mở được ảnh'));
+    img.src = url;
+  });
+}
+function bindPick(kind, ids){
+  ids.forEach(id => $(id).onchange = async e => {
+    for (const f of e.target.files) imgs[kind].push(await shrink(f));
+    e.target.value = '';
+    $(kind+'Thumbs').innerHTML = imgs[kind].map(s => `<img src="${s}">`).join('');
+    $(kind+'Read').disabled = !imgs[kind].length;
+  });
+}
+bindPick('cccd', ['cccdFile','cccdPick']); bindPick('gcn', ['gcnFile','gcnPick']);
+
+/* ---------- Gemini ---------- */
+const PROMPT = {
+cccd: `Đây là ảnh thẻ căn cước/căn cước công dân Việt Nam (mặt trước và/hoặc sau). Trích xuất và trả về DUY NHẤT một JSON:
+{"ten":"HỌ VÀ TÊN viết hoa như trên thẻ","ngay_sinh":"dd/mm/yyyy","gioi_tinh":"","so":"số căn cước 12 chữ số","ngay_cap":"dd/mm/yyyy","noi_cap":"","thuong_tru":"địa chỉ thường trú đầy đủ như trên thẻ"}
+Không thấy trường nào thì để chuỗi rỗng. Không đoán.`,
+gcn: `Đây là ảnh Giấy chứng nhận quyền sử dụng đất (sổ đỏ/sổ hồng) Việt Nam. Trích xuất và trả về DUY NHẤT một JSON:
+{"chu":"họ tên chủ sử dụng (nếu hai vợ chồng thì ghi cả hai, cách nhau bằng ' và ')","cccd":"số căn cước/CCCD của chủ nếu có","thua":"số thửa đất","to":"số tờ bản đồ","dia_chi":"địa chỉ thửa đất","dien_tich":"diện tích m2, chỉ số","muc_dich":"mục đích sử dụng","so_phat_hanh":"số phát hành","so_vao_so":"số vào sổ cấp GCN","ngay_cap":"","noi_cap":"","thoi_han":"","nguon_goc":""}
+Nếu có nhiều thửa thì ghi các số cách nhau dấu phẩy theo thứ tự trong sổ. Không thấy thì để chuỗi rỗng. Không đoán.`};
+async function gemini(kind){
+  if (!cfg.gem) throw new Error('Chưa nhập Gemini API key (tab Cài đặt).');
+  const parts = [{text: PROMPT[kind]}, ...imgs[kind].map(d => ({inline_data:{mime_type:'image/jpeg', data:d.split(',')[1]}}))];
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cfg.model||'gemini-2.5-flash'}:generateContent?key=${encodeURIComponent(cfg.gem)}`,
+    {method:'POST', headers:{'Content-Type':'application/json'},
+     body: JSON.stringify({contents:[{parts}], generationConfig:{responseMimeType:'application/json', temperature:0}})});
+  const j = await r.json();
+  if (!r.ok) throw new Error('Gemini: ' + (j.error?.message || r.status));
+  const txt = j.candidates?.[0]?.content?.parts?.map(p=>p.text).join('') || '';
+  try { return JSON.parse(txt); } catch { throw new Error('AI trả về dữ liệu không đọc được, thử chụp lại rõ hơn.'); }
+}
+async function readKind(kind, fill){
+  const b = $(kind+'Read'); b.disabled = true; show(kind+'Msg','Đang đọc ảnh…');
+  try { const d = await gemini(kind); fill(d); $(kind+'Form').classList.remove('hide');
+    show(kind+'Msg','Đã đọc xong. Kiểm tra lại các ô rồi bấm lưu.','ok'); $(kind+'Form').scrollIntoView({behavior:'smooth'}); }
+  catch(e){ show(kind+'Msg', e.message, 'err'); }
+  b.disabled = false;
+}
+$('cccdRead').onclick = () => readKind('cccd', d => {
+  c_ten.value=d.ten||''; c_ns.value=d.ngay_sinh||''; c_gt.value=d.gioi_tinh||''; c_so.value=d.so||'';
+  c_nc.value=d.ngay_cap||''; c_noicap.value=d.noi_cap||''; c_dc.value=d.thuong_tru||'';
+});
+$('gcnRead').onclick = () => readKind('gcn', d => {
+  g_chu.value=d.chu||''; g_cccd.value=d.cccd||''; g_thua.value=d.thua||''; g_to.value=d.to||''; g_dc.value=d.dia_chi||'';
+  g_dt.value=d.dien_tich||''; g_mdsd.value=d.muc_dich||''; g_sph.value=d.so_phat_hanh||''; g_svs.value=d.so_vao_so||'';
+  g_nc.value=d.ngay_cap||''; g_noicap.value=d.noi_cap||''; g_th.value=d.thoi_han||''; g_ng.value=d.nguon_goc||'';
+});
+
+/* ---------- Google Sheets ---------- */
+const HEAD = {
+  KhachHang:['Ngày nhập','Họ và tên','Ngày sinh','Giới tính','Số căn cước','Ngày cấp','Nơi cấp','Thường trú','Số điện thoại','Ghi chú'],
+  ThuaDat:['Ngày nhập','Chủ sử dụng','Số căn cước chủ','Thửa số','Tờ bản đồ','Địa chỉ thửa đất','Diện tích (m2)','Mục đích sử dụng','Số phát hành','Số vào sổ','Ngày cấp','Nơi cấp','Thời hạn','Nguồn gốc','Ghi chú']
+};
+function getToken(){
+  return new Promise((res, rej) => {
+    if (token && Date.now() < tokenExp - 60000) return res(token);
+    if (!cfg.cid) return rej(new Error('Chưa nhập Google OAuth Client ID (tab Cài đặt).'));
+    if (!window.google?.accounts) return rej(new Error('Chưa tải được thư viện đăng nhập Google, kiểm tra mạng.'));
+    tokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: cfg.cid, scope:'https://www.googleapis.com/auth/spreadsheets',
+      callback: r => { if (r.error) return rej(new Error('Đăng nhập Google: '+r.error));
+        token = r.access_token; tokenExp = Date.now() + (r.expires_in||3600)*1000; res(token); },
+      error_callback: e => rej(new Error('Đăng nhập Google bị hủy hoặc bị chặn ('+(e.type||'')+').'))
+    });
+    tokenClient.requestAccessToken({prompt: token === null && !localStorage.getItem('hsdh_g') ? 'consent' : ''});
+    localStorage.setItem('hsdh_g','1');
+  });
+}
+async function sheets(path, opt={}){
+  if (!cfg.sid) throw new Error('Chưa nhập ID Google Sheet (tab Cài đặt).');
+  const t = await getToken();
+  const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${cfg.sid}${path}`,
+    {...opt, headers:{Authorization:'Bearer '+t, 'Content-Type':'application/json'}});
+  const j = await r.json();
+  if (!r.ok) throw new Error('Google Sheets: ' + (j.error?.message || r.status));
+  return j;
+}
+let ready = false;
+async function ensureSheets(){
+  if (ready) return;
+  const meta = await sheets('?fields=sheets.properties.title');
+  const have = meta.sheets.map(s => s.properties.title);
+  const add = Object.keys(HEAD).filter(n => !have.includes(n));
+  if (add.length) await sheets(':batchUpdate', {method:'POST', body:JSON.stringify({requests:add.map(title => ({addSheet:{properties:{title}}}))})});
+  for (const n of Object.keys(HEAD)) {
+    const v = await sheets(`/values/${n}!A1:A1`);
+    if (!v.values) await sheets(`/values/${n}!A1?valueInputOption=RAW`, {method:'PUT', body:JSON.stringify({values:[HEAD[n]]})});
+  }
+  ready = true;
+}
+async function append(name, row){
+  await ensureSheets();
+  await sheets(`/values/${name}!A:A:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+    {method:'POST', body:JSON.stringify({values:[row]})});
+}
+const today = () => new Date().toLocaleDateString('vi-VN');
+// Số căn cước / số điện thoại lưu dạng chữ để không mất số 0 đầu
+const txt = s => s ? "'" + s : '';
+
+$('cccdSave').onclick = async () => {
+  const b = $('cccdSave'); b.disabled = true; show('cccdMsg','Đang lưu…');
+  try {
+    if (!c_so.value.trim() && !c_ten.value.trim()) throw new Error('Thiếu họ tên và số căn cước.');
+    await append('KhachHang',[today(),c_ten.value.trim(),txt(c_ns.value.trim()),c_gt.value.trim(),txt(c_so.value.trim()),
+      txt(c_nc.value.trim()),c_noicap.value.trim(),c_dc.value.trim(),txt(c_sdt.value.trim()),c_gc.value.trim()]);
+    show('cccdMsg','Đã lưu khách hàng '+c_ten.value+'.','ok');
+    imgs.cccd=[]; $('cccdThumbs').innerHTML=''; $('cccdRead').disabled=true; $('cccdForm').classList.add('hide');
+    document.querySelectorAll('#cccdForm input,#cccdForm textarea').forEach(x=>x.value='');
+  } catch(e){ show('cccdMsg', e.message, 'err'); }
+  b.disabled = false;
+};
+$('gcnSave').onclick = async () => {
+  const b = $('gcnSave'); b.disabled = true; show('gcnMsg','Đang lưu…');
+  try {
+    if (!g_thua.value.trim() && !g_to.value.trim()) throw new Error('Thiếu số thửa và tờ bản đồ.');
+    await append('ThuaDat',[today(),g_chu.value.trim(),txt(g_cccd.value.trim()),txt(g_thua.value.trim()),txt(g_to.value.trim()),
+      g_dc.value.trim(),g_dt.value.trim(),g_mdsd.value.trim(),txt(g_sph.value.trim()),txt(g_svs.value.trim()),
+      txt(g_nc.value.trim()),g_noicap.value.trim(),g_th.value.trim(),g_ng.value.trim(),g_gc.value.trim()]);
+    show('gcnMsg','Đã lưu thửa đất của '+g_chu.value+'.','ok');
+    imgs.gcn=[]; $('gcnThumbs').innerHTML=''; $('gcnRead').disabled=true; $('gcnForm').classList.add('hide');
+    document.querySelectorAll('#gcnForm input,#gcnForm textarea').forEach(x=>x.value='');
+  } catch(e){ show('gcnMsg', e.message, 'err'); }
+  b.disabled = false;
+};
+
+/* ---------- danh sách ---------- */
+let which = 'KhachHang', data = {KhachHang:[], ThuaDat:[]};
+$('btnKH').onclick = () => { which='KhachHang'; loadList(); };
+$('btnTD').onclick = () => { which='ThuaDat'; loadList(); };
+async function loadList(){
+  show('dsMsg','Đang tải…');
+  try { await ensureSheets(); const v = await sheets(`/values/${which}!A2:Z`); data[which] = v.values || []; show('dsMsg',''); }
+  catch(e){ show('dsMsg', e.message, 'err'); }
+  renderList();
+}
+function renderList(){
+  const q = $('q').value.trim().toLowerCase();
+  const rows = data[which].filter(r => !q || r.join(' ').toLowerCase().includes(q)).reverse().slice(0,100);
+  $('dsList').innerHTML = rows.map(r => which==='KhachHang'
+    ? `<div class="item"><b>${esc(r[1])}</b><small>CC ${esc(r[4])} · ${esc(r[2])}<br>${esc(r[7])}</small></div>`
+    : `<div class="item"><b>${esc(r[1])}</b><small>Thửa ${esc(r[3])}, tờ ${esc(r[4])} · ${esc(r[6])} m²<br>${esc(r[5])}</small></div>`).join('')
+    || '<small>Chưa có dữ liệu.</small>';
+}
+const esc = s => String(s??'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if (!cfg.gem || !cfg.cid || !cfg.sid) document.querySelector('nav button[data-t=cfg]').click();
+</script>
+</body>
+</html>
