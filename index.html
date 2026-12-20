@@ -42,13 +42,13 @@ h3{margin:4px 0 0;font-size:15px}
 <section id="tab-cccd">
   <div class="card">
     <input type="file" id="cccdFile" accept="image/*" capture="environment" multiple class="hide">
-    <input type="file" id="cccdPick" accept="image/*" multiple class="hide">
+    <input type="file" id="cccdPick" accept="image/*,application/pdf" multiple class="hide">
     <div class="row">
       <button class="btn" onclick="cccdFile.click()">📷 Chụp</button>
-      <button class="btn alt" onclick="cccdPick.click()">🖼 Chọn ảnh</button>
+      <button class="btn alt" onclick="cccdPick.click()">🖼 Chọn ảnh/PDF</button>
     </div>
     <div class="thumbs" id="cccdThumbs"></div>
-    <small>Chụp mặt trước và mặt sau (nếu có), có thể chọn nhiều ảnh cùng lúc.</small>
+    <small>Chụp mặt trước và mặt sau (nếu có), hoặc chọn ảnh/PDF. Chạm vào ảnh để bỏ.</small>
     <button class="btn" id="cccdRead" disabled>Đọc ảnh bằng AI</button>
     <div id="cccdMsg"></div>
   </div>
@@ -77,13 +77,13 @@ h3{margin:4px 0 0;font-size:15px}
 <section id="tab-gcn" class="hide">
   <div class="card">
     <input type="file" id="gcnFile" accept="image/*" capture="environment" multiple class="hide">
-    <input type="file" id="gcnPick" accept="image/*" multiple class="hide">
+    <input type="file" id="gcnPick" accept="image/*,application/pdf" multiple class="hide">
     <div class="row">
       <button class="btn" onclick="gcnFile.click()">📷 Chụp</button>
-      <button class="btn alt" onclick="gcnPick.click()">🖼 Chọn ảnh</button>
+      <button class="btn alt" onclick="gcnPick.click()">🖼 Chọn ảnh/PDF</button>
     </div>
     <div class="thumbs" id="gcnThumbs"></div>
-    <small>Chụp trang 2 (thông tin thửa đất) và các trang biến động nếu có.</small>
+    <small>Chụp trang thông tin thửa đất và các trang biến động nếu có, hoặc chọn ảnh/PDF. Chạm vào ảnh để bỏ.</small>
     <button class="btn" id="gcnRead" disabled>Đọc ảnh bằng AI</button>
     <div id="gcnMsg"></div>
   </div>
@@ -193,12 +193,25 @@ function shrink(file, max=1600){
 }
 const NOI_CAP = {CCCD:'Cục Cảnh sát quản lý hành chính về trật tự xã hội', CC:'Bộ Công an'};
 function applyLoai(){ const k = $('c_loai').value; if (NOI_CAP[k]) $('c_noicap').value = NOI_CAP[k]; }
+const readDataURL = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('Không đọc được file')); r.readAsDataURL(f); });
+function drawThumbs(kind){
+  $(kind+'Thumbs').innerHTML = imgs[kind].map((d,i) => d.startsWith('data:application/pdf')
+    ? `<div onclick="dropImg('${kind}',${i})" style="height:80px;padding:8px;border:1px solid #c5d0cc;border-radius:6px;background:#fff;font-size:13px">📄 PDF<br>${(d.length*0.75/1048576).toFixed(1)} MB</div>`
+    : `<img src="${d}" onclick="dropImg('${kind}',${i})">`).join('');
+  $(kind+'Read').disabled = !imgs[kind].length;
+}
+function dropImg(kind, i){ imgs[kind].splice(i,1); drawThumbs(kind); }
 function bindPick(kind, ids){
   ids.forEach(id => $(id).onchange = async e => {
-    for (const f of e.target.files) imgs[kind].push(await shrink(f));
-    e.target.value = '';
-    $(kind+'Thumbs').innerHTML = imgs[kind].map(s => `<img src="${s}">`).join('');
-    $(kind+'Read').disabled = !imgs[kind].length;
+    try {
+      for (const f of e.target.files) {
+        if (f.type === 'application/pdf') {
+          if (f.size > 15*1048576) { show(kind+'Msg','File PDF "'+f.name+'" lớn hơn 15 MB, hãy chọn file nhỏ hơn.','err'); continue; }
+          imgs[kind].push(await readDataURL(f));
+        } else imgs[kind].push(await shrink(f));
+      }
+    } catch(err){ show(kind+'Msg', err.message, 'err'); }
+    e.target.value = ''; drawThumbs(kind);
   });
 }
 bindPick('cccd', ['cccdFile','cccdPick']); bindPick('gcn', ['gcnFile','gcnPick']);
@@ -261,7 +274,7 @@ gcn: `Đây là ảnh Giấy chứng nhận quyền sử dụng đất (sổ đ�
 Nếu có nhiều thửa thì ghi các số cách nhau dấu phẩy theo thứ tự trong sổ. Không thấy thì để chuỗi rỗng. Không đoán.`};
 async function gemini(kind){
   if (!cfg.gem) throw new Error('Chưa nhập Gemini API key (tab Cài đặt).');
-  const parts = [{text: PROMPT[kind]}, ...imgs[kind].map(d => ({inline_data:{mime_type:'image/jpeg', data:d.split(',')[1]}}))];
+  const parts = [{text: PROMPT[kind]}, ...imgs[kind].map(d => ({inline_data:{mime_type:d.slice(5, d.indexOf(';')), data:d.split(',')[1]}}))];
   const models = [...new Set([cfg.model||'gemini-3.5-flash-lite', 'gemini-3.5-flash'])];
   let r, j, delay = 2000;
   for (let i = 0; i < 5; i++) {
@@ -354,7 +367,7 @@ $('cccdSave').onclick = async () => {
     await append('KhachHang',[today(),c_ten.value.trim(),txt(c_ns.value.trim()),c_gt.value.trim(),txt(c_so.value.trim()),
       txt(c_nc.value.trim()),c_noicap.value.trim(),c_dc.value.trim(),c_moi.value.trim(),txt(c_sdt.value.trim()),c_gc.value.trim(),c_loai.value]);
     show('cccdMsg','Đã lưu khách hàng '+c_ten.value+'.','ok');
-    imgs.cccd=[]; $('cccdThumbs').innerHTML=''; $('cccdRead').disabled=true; $('cccdForm').classList.add('hide');
+    imgs.cccd=[]; drawThumbs('cccd'); $('cccdForm').classList.add('hide');
     document.querySelectorAll('#cccdForm input,#cccdForm textarea').forEach(x=>x.value='');
   } catch(e){ show('cccdMsg', e.message, 'err'); }
   b.disabled = false;
@@ -367,7 +380,7 @@ $('gcnSave').onclick = async () => {
       g_dc.value.trim(),g_moi.value.trim(),g_dt.value.trim(),g_mdsd.value.trim(),txt(g_sph.value.trim()),txt(g_svs.value.trim()),
       txt(g_nc.value.trim()),g_noicap.value.trim(),g_th.value.trim(),g_ng.value.trim(),g_gc.value.trim()]);
     show('gcnMsg','Đã lưu thửa đất của '+g_chu.value+'.','ok');
-    imgs.gcn=[]; $('gcnThumbs').innerHTML=''; $('gcnRead').disabled=true; $('gcnForm').classList.add('hide');
+    imgs.gcn=[]; drawThumbs('gcn'); $('gcnForm').classList.add('hide');
     document.querySelectorAll('#gcnForm input,#gcnForm textarea').forEach(x=>x.value='');
   } catch(e){ show('gcnMsg', e.message, 'err'); }
   b.disabled = false;
