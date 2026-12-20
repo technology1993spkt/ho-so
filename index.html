@@ -58,7 +58,14 @@ h3{margin:4px 0 0;font-size:15px}
     <div class="row"><div><label>Ngày sinh</label><input id="c_ns" placeholder="dd/mm/yyyy"></div><div><label>Giới tính</label><input id="c_gt"></div></div>
     <label>Số căn cước</label><input id="c_so" inputmode="numeric">
     <div class="row"><div><label>Ngày cấp</label><input id="c_nc" placeholder="dd/mm/yyyy"></div><div><label>Nơi cấp</label><input id="c_noicap"></div></div>
-    <label>Địa chỉ thường trú</label><textarea id="c_dc"></textarea>
+    <label>Địa chỉ thường trú (như trên thẻ)</label><textarea id="c_dc"></textarea>
+    <div class="row"><div><label>Số nhà</label><input id="c_sonha"></div><div><label>Ấp / khu phố (cũ)</label><input id="c_ap"></div></div>
+    <div class="row"><div><label>Xã (cũ)</label><input id="c_xa"></div><div><label>Huyện (cũ)</label><input id="c_huyen"></div></div>
+    <label>Tỉnh (cũ)</label><input id="c_tinh">
+    <input type="hidden" id="c_goc">
+    <label>Xã/phường mới</label><select id="c_xamoi"></select>
+    <label>Địa chỉ sau sáp nhập (tự quy đổi, có thể sửa)</label><textarea id="c_moi"></textarea>
+    <small id="c_note" style="color:#b45309"></small>
     <label>Số điện thoại (nếu có)</label><input id="c_sdt" inputmode="tel">
     <label>Ghi chú</label><input id="c_gc">
     <button class="btn" id="cccdSave">Lưu vào Khách hàng</button>
@@ -85,6 +92,13 @@ h3{margin:4px 0 0;font-size:15px}
     <label>Số căn cước chủ sử dụng (để nối với khách hàng)</label><input id="g_cccd" inputmode="numeric">
     <div class="row"><div><label>Thửa đất số</label><input id="g_thua"></div><div><label>Tờ bản đồ số</label><input id="g_to"></div></div>
     <label>Địa chỉ thửa đất (ghi trên giấy)</label><textarea id="g_dc"></textarea>
+    <div class="row"><div><label>Số nhà</label><input id="g_sonha"></div><div><label>Ấp / khu phố (cũ)</label><input id="g_ap"></div></div>
+    <div class="row"><div><label>Xã (cũ)</label><input id="g_xa"></div><div><label>Huyện (cũ)</label><input id="g_huyen"></div></div>
+    <label>Tỉnh (cũ)</label><input id="g_tinh">
+    <input type="hidden" id="g_goc">
+    <label>Xã/phường mới</label><select id="g_xamoi"></select>
+    <label>Địa chỉ sau sáp nhập (tự quy đổi, có thể sửa)</label><textarea id="g_moi"></textarea>
+    <small id="g_note" style="color:#b45309"></small>
     <div class="row"><div><label>Diện tích (m²)</label><input id="g_dt"></div><div><label>Mục đích sử dụng</label><input id="g_mdsd"></div></div>
     <div class="row"><div><label>Số phát hành</label><input id="g_sph"></div><div><label>Số vào sổ</label><input id="g_svs"></div></div>
     <div class="row"><div><label>Ngày cấp</label><input id="g_nc"></div><div><label>Nơi cấp</label><input id="g_noicap"></div></div>
@@ -186,13 +200,60 @@ function bindPick(kind, ids){
 }
 bindPick('cccd', ['cccdFile','cccdPick']); bindPick('gcn', ['gcnFile','gcnPick']);
 
+/* ---------- quy đổi địa chỉ sau sáp nhập (bảng ấp/khu phố từ 1.7.2026) ---------- */
+const SN = {
+'Phú Túc':'ấp Tân Quới=Tân Quới Nội|Tân Phong Ngoại;ấp Châu Thành=Khu phố 2|Khu phố 3|Khu phố 4;ấp Phú Nhơn=Phú Nhơn|Phước Tự;ấp Phước Thạnh=Phước Thạnh|Phước Xuân;ấp An Thạnh=An Thạnh|An Thới A;ấp An Phú=An Mỹ|An Phú;ấp Tân Phú=Tân Phú|Tân Quới Ngoại|Tân An Thị;ấp Tân Huề=Tân Huề Tây|Tân Huề Đông;ấp Tân Thạch=Tân An Thượng|Tân Vinh;ấp Phú Thạnh=An Phú Thạnh|Phú Thạnh;ấp Phú Hòa=Phú Hòa|Phú Tân;ấp Phú Khương=Phú Khương|Phú Xuân;ấp Thuận Điền=An Bình|Thuận Điền;ấp Hòa Thanh=An Hòa|Hòa Thanh;ấp Tường Đa=Bình An|Định Thọ;ấp Thạnh Hưng=Thạnh Hưng|Thanh Bình;ấp Phú Mỹ=Phú Mỹ;ấp Hòa Chánh=Hòa Chánh;ấp Hòa Trung=Hòa Trung',
+'Tiên Thủy':'ấp Quới Thành=Phú Phong|Phú Thuận;ấp Phú Hòa=Phú Thành|Phú Hòa;ấp Thành Triệu=Phước Hòa|Chợ;ấp Chánh=Chánh Đông|Chánh;ấp Phước Thạnh=Phước Thạnh 1|Phước Thạnh 2;ấp Tiên Đông Vàm=Tiên Tây Vàm|Tiên Đông Vàm;ấp Tiên Đông Thượng=Tiên Đông Thượng;ấp Tiên Tây Thượng=Tiên Tây Thượng;ấp Khánh Hội Đông=Khánh Hội Đông;ấp Khánh Hội Tây=Khánh Hội Tây;ấp Phước Lễ=Phước Lễ',
+'Giao Long':'ấp Giao Hòa=Hòa Hưng Thạnh|Hòa An;ấp Hòa Long=Hòa Long|Long Hội;ấp Long Thạnh=Long Hòa|Long Thạnh;ấp Quới Sơn=Quới Thạnh Đông|Quới Hòa Đông;ấp Quới Hòa=Quới Thạnh Tây|Quới Hòa Tây;ấp Phú Thành=Phú Thành Tây|Phú Thành Đông;ấp Quới Hưng=Quới Hưng|Quới Lợi;ấp An Phước=Phước Thới|Phước Hưng;ấp Phước Hậu=Phước Hậu|Phước Thành;ấp An Hóa=An Nghĩa|An Hòa;ấp Châu Thành=Châu Thành|An Hòa Thạnh;ấp Quới An=Quới An;ấp Phú Ngãi=Phú Ngãi;ấp Phước Hòa=Phước Hòa',
+'Tân Phú':'ấp Phú Đức=Phú Xuân|Song Phú|Phú Tường|Định Lễ;ấp Phú Ninh=Phú Hội|Phú Long|Phú Ninh;ấp Tiên Lợi=Phú Luông|Tiên Thạnh|Tiên Lợi;ấp Tiên Long=Tiên Hưng|Tiên Chánh|Tiên Đông;ấp Tân Đông=Tiên Phú 1|Tiên Phú 2|Tân Đông;ấp Tân Bắc=Tân Nam|Tân Bắc;ấp Hàm Luông=Tân Tây|Hàm Luông;ấp Mỹ Phú=Tân Qui|Mỹ Phú',
+'Sơn Đông':'khu phố 2=Khu phố 2|Khu phố 4;khu phố Bình Nguyên=Bình Khởi|Bình Nghĩa;khu phố Thắng Lợi=Bình Thắng|Bình Lợi;khu phố Tam Phước=Phước Hựu|Thạnh Hựu;khu phố Phước Thạnh=Phước Thành|Phước Thạnh;khu phố Phước Hậu=Phước Tân|Phước Hậu;khu phố 1=Khu phố 1;khu phố 3=Khu phố 3',
+'Phú Tân':'khu phố Phú Hữu=Khu phố 1|Phú Hữu;khu phố Tân Thành=Khu phố 2|Khu phố 3;khu phố Hữu Nhơn=Khu phố 4|Hữu Nhơn;khu phố Phước Thiện=Phước Thành|Phước Thiện;khu phố Hữu Định=Hữu Thành|Phước Định;khu phố Hữu Chiến=Hữu Chiến|Phước Trạch;khu phố Phước Thạnh=Đại Định|Phú Thạnh',
+'Phú Khương':'Khu phố 1=Khu phố 1|Khu phố 10;Khu phố 2=Khu phố 2;Khu phố 3=Khu phố 3;Khu phố 4=Khu phố 4|Khu phố 5;Khu phố 6=Khu phố 6;Khu phố 5=Khu phố 7|Khu phố 8|Khu phố 9;khu phố Nhơn An=Nhơn An|Nhơn Nghĩa;khu phố Nhơn Hòa=Khu phố 2A|Khu phố 2B;khu phố Nhơn Thạnh=Nhơn Thạnh 1|Nhơn Thạnh 2;khu phố Phú Hào=Phú Hào|Phú Chánh;khu phố Phú Thành=Phú Thành;khu phố Phú Chiến=Phú Chiến;khu phố Phú Hữu=Phú Hữu;khu phố Phú Tự=Phú Tự',
+'An Hội':'Khu phố 1=Khu phố 1|Khu phố 7;Khu phố 2=Khu phố 2|Khu phố 4;Khu phố 3=Khu phố 3;Khu phố 4=Khu phố 5|Khu phố 6;Khu phố 5=Khu phố 9|Khu phố 10;Khu phố 6=Khu phố 11|Khu phố 12;Khu phố 7=Khu phố 13|Khu phố 14;Khu phố 8=Khu phố 8;khu phố Mỹ An A=Mỹ An A;Mỹ An A, Mỹ An B (chưa xác định)=Mỹ An B;khu phố Mỹ An B=Mỹ An C;khu phố An Thuận A=An Thuận A;khu phố An Thuận B=An Thuận B;An Thuận B, An Thạnh (chưa xác định)=An Thạnh A;khu phố An Thạnh=An Thạnh B;khu phố Phú Nhuận 1=Phú Nhuận 1|Phú Nhuận 3;khu phố Phú Nhuận 2=Phú Nhuận 2;khu phố Sơn Phú=Long Thành|Phú Hòa|Long Thuận;khu phố Long Hiệp=Sơn Thuận|Sơn Hòa|Long Hiệp;khu phố Tân Điền=Tân Điền 1|Tân Điền 2'
+};
+const PHUONG = ['Sơn Đông','Phú Tân','Phú Khương','An Hội'];
+// xã/thị trấn cũ (huyện Châu Thành, Bến Tre) -> xã mới đã biết. Xã khác: chọn tay trong ô "Xã/phường mới".
+const XA_MOI = {'tân thạch':'Phú Túc','châu thành':'Phú Túc','tường đa':'Phú Túc','phú túc':'Phú Túc',
+  'an phước':'Giao Long','quới sơn':'Giao Long','giao long':'Giao Long'};
+const nz = s => String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+const bare = s => String(s||'').replace(/^\s*(xã|thị trấn|tt\.?|phường|huyện|tỉnh)\s+/i,'').trim();
+const SNMAP = {};
+for (const [xa, str] of Object.entries(SN)) { SNMAP[xa] = {};
+  str.split(';').forEach(p => { const [nw, olds] = p.split('='); olds.split('|').forEach(o => SNMAP[xa][nz(o)] = nw); }); }
+const apBare = s => /^\s*(khu phố|kp\.?)\s*\S/i.test(s) ? 'Khu phố ' + String(s).replace(/^\s*(khu phố|kp\.?)\s*/i,'').trim() : String(s||'').replace(/^\s*(ấp|tổ)\s+/i,'').trim();
+const apLabel = s => /^khu phố/i.test(s) ? s.replace(/^Khu phố/,'khu phố') : 'ấp ' + s;
+function fillXaMoiOptions(sel){
+  sel.innerHTML = '<option value="">(chọn xã/phường mới)</option>' + Object.keys(SN).map(x => `<option>${x}</option>`).join('');
+}
+// p: tiền tố ô nhập ('c' hoặc 'g'); chỉ cần gọi lại khi người dùng sửa
+function convAddr(p, fromXa){
+  const v = id => ($(p+'_'+id).value || '').trim();
+  const tinh = v('tinh');
+  if (/vĩnh long/i.test(tinh)) { $(p+'_moi').value = v('goc'); $(p+'_note').textContent = 'Địa chỉ đã là địa chỉ mới, không cần quy đổi.'; return; }
+  const xaCu = bare(v('xa')), apCu = apBare(v('ap'));
+  if (fromXa && XA_MOI[nz(xaCu)]) $(p+'_xamoi').value = XA_MOI[nz(xaCu)];
+  const xaMoi = $(p+'_xamoi').value;
+  if (!xaMoi) { $(p+'_moi').value=''; $(p+'_note').textContent = 'Chưa biết xã "'+xaCu+'" nay thuộc xã/phường nào. Hãy chọn ở ô "Xã/phường mới" bên trên.'; return; }
+  const apMoi = (SNMAP[xaMoi]||{})[nz(apCu)];
+  let note = '';
+  if (!apMoi) note = 'Không thấy "'+apCu+'" trong bảng sáp nhập của '+xaMoi+'. Kiểm tra lại tên ấp hoặc xã mới.';
+  else if (/chưa xác định/.test(apMoi)) note = 'Ấp này nhập một phần, chưa xác định. Hãy sửa tay cho đúng.';
+  const loai = PHUONG.includes(xaMoi) ? 'phường' : 'xã';
+  const dau = v('sonha') ? 'số nhà ' + v('sonha').replace(/^số nhà\s*/i,'') + ', ' : '';
+  const hu = v('huyen') ? (/^(huyện|thành phố|thị xã|tp)/i.test(v('huyen')) ? v('huyen') : 'huyện ' + v('huyen')) : 'huyện Châu Thành';
+  const xaCuTxt = /^(xã|thị trấn|tt|phường)/i.test(v('xa')) ? v('xa').replace(/^tt\.?\s*/i,'thị trấn ').replace(/^(Xã|Thị trấn|Phường)/,m=>m.toLowerCase()) : 'xã ' + xaCu;
+  const tinhCu = tinh ? (/^tỉnh/i.test(tinh) ? tinh : 'tỉnh ' + tinh) : 'tỉnh Bến Tre';
+  $(p+'_moi').value = `${dau}${apMoi || apLabel(apCu)}, ${loai} ${xaMoi}, tỉnh Vĩnh Long (trước đây là ${apLabel(apCu)}, ${xaCuTxt}, ${hu}, ${tinhCu})`;
+  $(p+'_note').textContent = note;
+}
+
 /* ---------- Gemini ---------- */
 const PROMPT = {
 cccd: `Đây là ảnh thẻ căn cước/căn cước công dân Việt Nam (mặt trước và/hoặc sau). Trích xuất và trả về DUY NHẤT một JSON:
-{"ten":"HỌ VÀ TÊN viết hoa như trên thẻ","ngay_sinh":"dd/mm/yyyy","gioi_tinh":"","so":"số căn cước 12 chữ số","ngay_cap":"dd/mm/yyyy","noi_cap":"","thuong_tru":"địa chỉ thường trú đầy đủ như trên thẻ"}
+{"ten":"HỌ VÀ TÊN viết hoa như trên thẻ","ngay_sinh":"dd/mm/yyyy","gioi_tinh":"","so":"số căn cước 12 chữ số","ngay_cap":"dd/mm/yyyy","noi_cap":"","thuong_tru":"địa chỉ thường trú đầy đủ như trên thẻ","so_nha":"chỉ số nhà/số đường nếu có","ap":"tên ấp hoặc khu phố kèm chữ ấp/khu phố như trên thẻ","xa":"xã/phường/thị trấn, giữ nguyên chữ xã/thị trấn nếu thẻ có","huyen":"huyện/thị xã/thành phố","tinh":"tỉnh/thành phố"}
 Không thấy trường nào thì để chuỗi rỗng. Không đoán.`,
 gcn: `Đây là ảnh Giấy chứng nhận quyền sử dụng đất (sổ đỏ/sổ hồng) Việt Nam. Trích xuất và trả về DUY NHẤT một JSON:
-{"chu":"họ tên chủ sử dụng (nếu hai vợ chồng thì ghi cả hai, cách nhau bằng ' và ')","cccd":"số căn cước/CCCD của chủ nếu có","thua":"số thửa đất","to":"số tờ bản đồ","dia_chi":"địa chỉ thửa đất","dien_tich":"diện tích m2, chỉ số","muc_dich":"mục đích sử dụng","so_phat_hanh":"số phát hành","so_vao_so":"số vào sổ cấp GCN","ngay_cap":"","noi_cap":"","thoi_han":"","nguon_goc":""}
+{"chu":"họ tên chủ sử dụng (nếu hai vợ chồng thì ghi cả hai, cách nhau bằng ' và ')","cccd":"số căn cước/CCCD của chủ nếu có","thua":"số thửa đất","to":"số tờ bản đồ","dia_chi":"địa chỉ thửa đất đầy đủ như trên giấy","so_nha":"","ap":"ấp hoặc khu phố của thửa đất","xa":"xã/phường/thị trấn của thửa đất","huyen":"huyện","tinh":"tỉnh","dien_tich":"diện tích m2, chỉ số","muc_dich":"mục đích sử dụng","so_phat_hanh":"số phát hành","so_vao_so":"số vào sổ cấp GCN","ngay_cap":"","noi_cap":"","thoi_han":"","nguon_goc":""}
 Nếu có nhiều thửa thì ghi các số cách nhau dấu phẩy theo thứ tự trong sổ. Không thấy thì để chuỗi rỗng. Không đoán.`};
 async function gemini(kind){
   if (!cfg.gem) throw new Error('Chưa nhập Gemini API key (tab Cài đặt).');
@@ -223,17 +284,19 @@ async function readKind(kind, fill){
 $('cccdRead').onclick = () => readKind('cccd', d => {
   c_ten.value=d.ten||''; c_ns.value=d.ngay_sinh||''; c_gt.value=d.gioi_tinh||''; c_so.value=d.so||'';
   c_nc.value=d.ngay_cap||''; c_noicap.value=d.noi_cap||''; c_dc.value=d.thuong_tru||'';
+  c_goc.value=d.thuong_tru||''; c_sonha.value=d.so_nha||''; c_ap.value=d.ap||''; c_xa.value=d.xa||''; c_huyen.value=d.huyen||''; c_tinh.value=d.tinh||''; c_xamoi.value=''; convAddr('c', true);
 });
 $('gcnRead').onclick = () => readKind('gcn', d => {
   g_chu.value=d.chu||''; g_cccd.value=d.cccd||''; g_thua.value=d.thua||''; g_to.value=d.to||''; g_dc.value=d.dia_chi||'';
   g_dt.value=d.dien_tich||''; g_mdsd.value=d.muc_dich||''; g_sph.value=d.so_phat_hanh||''; g_svs.value=d.so_vao_so||'';
   g_nc.value=d.ngay_cap||''; g_noicap.value=d.noi_cap||''; g_th.value=d.thoi_han||''; g_ng.value=d.nguon_goc||'';
+  g_goc.value=d.dia_chi||''; g_sonha.value=d.so_nha||''; g_ap.value=d.ap||''; g_xa.value=d.xa||''; g_huyen.value=d.huyen||''; g_tinh.value=d.tinh||''; g_xamoi.value=''; convAddr('g', true);
 });
 
 /* ---------- Google Sheets ---------- */
 const HEAD = {
-  KhachHang:['Ngày nhập','Họ và tên','Ngày sinh','Giới tính','Số căn cước','Ngày cấp','Nơi cấp','Thường trú','Số điện thoại','Ghi chú'],
-  ThuaDat:['Ngày nhập','Chủ sử dụng','Số căn cước chủ','Thửa số','Tờ bản đồ','Địa chỉ thửa đất','Diện tích (m2)','Mục đích sử dụng','Số phát hành','Số vào sổ','Ngày cấp','Nơi cấp','Thời hạn','Nguồn gốc','Ghi chú']
+  KhachHang:['Ngày nhập','Họ và tên','Ngày sinh','Giới tính','Số căn cước','Ngày cấp','Nơi cấp','Thường trú','Số điện thoại','Ghi chú','Địa chỉ sau sáp nhập'],
+  ThuaDat:['Ngày nhập','Chủ sử dụng','Số căn cước chủ','Thửa số','Tờ bản đồ','Địa chỉ thửa đất','Diện tích (m2)','Mục đích sử dụng','Số phát hành','Số vào sổ','Ngày cấp','Nơi cấp','Thời hạn','Nguồn gốc','Ghi chú','Địa chỉ sau sáp nhập']
 };
 function getToken(){
   return new Promise((res, rej) => {
@@ -267,8 +330,7 @@ async function ensureSheets(){
   const add = Object.keys(HEAD).filter(n => !have.includes(n));
   if (add.length) await sheets(':batchUpdate', {method:'POST', body:JSON.stringify({requests:add.map(title => ({addSheet:{properties:{title}}}))})});
   for (const n of Object.keys(HEAD)) {
-    const v = await sheets(`/values/${n}!A1:A1`);
-    if (!v.values) await sheets(`/values/${n}!A1?valueInputOption=RAW`, {method:'PUT', body:JSON.stringify({values:[HEAD[n]]})});
+    await sheets(`/values/${n}!A1?valueInputOption=RAW`, {method:'PUT', body:JSON.stringify({values:[HEAD[n]]})});
   }
   ready = true;
 }
@@ -286,7 +348,7 @@ $('cccdSave').onclick = async () => {
   try {
     if (!c_so.value.trim() && !c_ten.value.trim()) throw new Error('Thiếu họ tên và số căn cước.');
     await append('KhachHang',[today(),c_ten.value.trim(),txt(c_ns.value.trim()),c_gt.value.trim(),txt(c_so.value.trim()),
-      txt(c_nc.value.trim()),c_noicap.value.trim(),c_dc.value.trim(),txt(c_sdt.value.trim()),c_gc.value.trim()]);
+      txt(c_nc.value.trim()),c_noicap.value.trim(),c_dc.value.trim(),txt(c_sdt.value.trim()),c_gc.value.trim(),c_moi.value.trim()]);
     show('cccdMsg','Đã lưu khách hàng '+c_ten.value+'.','ok');
     imgs.cccd=[]; $('cccdThumbs').innerHTML=''; $('cccdRead').disabled=true; $('cccdForm').classList.add('hide');
     document.querySelectorAll('#cccdForm input,#cccdForm textarea').forEach(x=>x.value='');
@@ -299,7 +361,7 @@ $('gcnSave').onclick = async () => {
     if (!g_thua.value.trim() && !g_to.value.trim()) throw new Error('Thiếu số thửa và tờ bản đồ.');
     await append('ThuaDat',[today(),g_chu.value.trim(),txt(g_cccd.value.trim()),txt(g_thua.value.trim()),txt(g_to.value.trim()),
       g_dc.value.trim(),g_dt.value.trim(),g_mdsd.value.trim(),txt(g_sph.value.trim()),txt(g_svs.value.trim()),
-      txt(g_nc.value.trim()),g_noicap.value.trim(),g_th.value.trim(),g_ng.value.trim(),g_gc.value.trim()]);
+      txt(g_nc.value.trim()),g_noicap.value.trim(),g_th.value.trim(),g_ng.value.trim(),g_gc.value.trim(),g_moi.value.trim()]);
     show('gcnMsg','Đã lưu thửa đất của '+g_chu.value+'.','ok');
     imgs.gcn=[]; $('gcnThumbs').innerHTML=''; $('gcnRead').disabled=true; $('gcnForm').classList.add('hide');
     document.querySelectorAll('#gcnForm input,#gcnForm textarea').forEach(x=>x.value='');
@@ -321,12 +383,13 @@ function renderList(){
   const q = $('q').value.trim().toLowerCase();
   const rows = data[which].filter(r => !q || r.join(' ').toLowerCase().includes(q)).reverse().slice(0,100);
   $('dsList').innerHTML = rows.map(r => which==='KhachHang'
-    ? `<div class="item"><b>${esc(r[1])}</b><small>CC ${esc(r[4])} · ${esc(r[2])}<br>${esc(r[7])}</small></div>`
-    : `<div class="item"><b>${esc(r[1])}</b><small>Thửa ${esc(r[3])}, tờ ${esc(r[4])} · ${esc(r[6])} m²<br>${esc(r[5])}</small></div>`).join('')
+    ? `<div class="item"><b>${esc(r[1])}</b><small>CC ${esc(r[4])} · ${esc(r[2])}<br>${esc(r[10]||r[7])}</small></div>`
+    : `<div class="item"><b>${esc(r[1])}</b><small>Thửa ${esc(r[3])}, tờ ${esc(r[4])} · ${esc(r[6])} m²<br>${esc(r[15]||r[5])}</small></div>`).join('')
     || '<small>Chưa có dữ liệu.</small>';
 }
 const esc = s => String(s??'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
+['c','g'].forEach(p => { fillXaMoiOptions($(p+'_xamoi')); ['sonha','ap','xa','huyen','tinh'].forEach(k => $(p+'_'+k).addEventListener('change',()=>convAddr(p, k==='xa'))); $(p+'_xamoi').addEventListener('change',()=>convAddr(p,false)); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 if (!cfg.gem || !cfg.cid || !cfg.sid) document.querySelector('nav button[data-t=cfg]').click();
 </script>
