@@ -246,7 +246,7 @@ function convAddr(p, fromXa){
   const hu = v('huyen') ? (/^(huyện|thành phố|thị xã|tp)/i.test(v('huyen')) ? v('huyen') : 'huyện ' + v('huyen')) : 'huyện Châu Thành';
   const xaCuTxt = /^(xã|thị trấn|tt|phường)/i.test(v('xa')) ? v('xa').replace(/^tt\.?\s*/i,'thị trấn ').replace(/^(Xã|Thị trấn|Phường)/,m=>m.toLowerCase()) : 'xã ' + xaCu;
   const tinhCu = tinh ? (/^tỉnh/i.test(tinh) ? tinh : 'tỉnh ' + tinh) : 'tỉnh Bến Tre';
-  $(p+'_moi').value = `${dau}${apMoi || apLabel(apCu)}, ${loai} ${xaMoi}, tỉnh Vĩnh Long (trước đây là ${apLabel(apCu)}, ${xaCuTxt}, ${hu}, ${tinhCu})`;
+  $(p+'_moi').value = `${dau}${apMoi || apLabel(apCu)}, ${loai} ${xaMoi}, tỉnh Vĩnh Long`;
   $(p+'_note').textContent = note;
 }
 
